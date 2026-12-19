@@ -23,16 +23,29 @@ Soro Mutants targets those semantics.
 
 | Operator | Mutation |
 | --- | --- |
-| `AUTH-001` | Remove `require_auth()` |
-| `AUTH-002` | Authenticate a different in-scope `Address` |
-| `AUTH-004` | Skip or redirect authorization performed through a simple local `require_auth()` helper |
-| `AUTH-005` | Authenticate another in-scope `Address` instead of a stored admin/owner authority |
+| `AUTH-001` | Remove a require_auth() call |
+| `AUTH-002` | Replace require_auth() receiver with a different Address parameter |
+| `AUTH-003` | Replace require_auth_for_args(...) argument set with an empty Soroban Vec |
+| `AUTH-004` | Skip or redirect authorization through a simple local require_auth() helper |
+| `AUTH-005` | Replace a stored admin/owner authority Address with another Address parameter |
 | `AUTH-006` | Remove or redirect authorization in a recognized Soroban initialization entrypoint |
-| `AUTH-007` | Remove or redirect authorization in a recognized Soroban contract-upgrade entrypoint |
-| `TTL-001` | Remove `extend_ttl()` from recognized Soroban storage accessors |
-| `EVENT-001` | Remove direct `Env.events().publish(...)` publication |
-| `TOKEN-001` | Swap sender and recipient on recognized Soroban token-client transfers |
-| `TOKEN-002` | Swap owner and spender on recognized Soroban token-client allowance calls |
+| `AUTH-007` | Remove or redirect authorization in a recognized Soroban contract upgrade entrypoint |
+| `CALL-001` | Replace direct Env::invoke_contract dependency address with another typed Address parameter |
+| `CALL-002` | Replace a generated contract-client call argument with another compatible typed parameter |
+| `CALL-003` | Remove a supported generated contract-client return mismatch check |
+| `EVENT-001` | Remove a Soroban event publication (env.events().publish(...)) |
+| `EVENT-002` | Remove a standalone #[contractevent] typed event publication |
+| `EVENT-003` | Replace an Address field in a typed Soroban event with another Address parameter |
+| `EVENT-004` | Replace a numeric field in a typed Soroban event with zero |
+| `EVENT-005` | Replace a typed Soroban event topic Address with another Address parameter |
+| `STORAGE-001` | Replace a direct Soroban storage class accessor with another storage class |
+| `TOKEN-001` | Swap the sender and recipient arguments of a token transfer |
+| `TOKEN-002` | Swap the owner and spender Address arguments of a token allowance call |
+| `TOKEN-003` | Replace a typed token transfer amount with zero or one |
+| `TOKEN-004` | Replace a recognized token client receiver with another in-scope token client |
+| `TTL-001` | Remove an extend_ttl() call on a Soroban storage accessor |
+| `TTL-002` | Renew storage TTL even when remaining lifetime exceeds threshold |
+| `TTL-003` | Shorten storage TTL extension target to its threshold |
 
 The v0.1 recognizers are intentionally conservative. Generic methods that merely share names such as `require_auth`, `transfer`, `extend_ttl`, or `publish` are ignored unless the surrounding AST matches a supported Soroban pattern. See [the operator specification](docs/operators.md) for exact boundaries, and [semantic accuracy, SDK aliases, lexical shadowing, and original-source spans](docs/semantic-accuracy.md) for regression guarantees and worked examples.
 
@@ -520,6 +533,8 @@ See [docs/benchmark.md](docs/benchmark.md) for exact commands, commit hashes, ex
 
 - [Architecture](docs/architecture.md)
 - [Operator specification](docs/operators.md)
+- [Interpreting surviving mutants](docs/surviving-mutants.md)
+- [Compile-only SDK compatibility matrix](docs/sdk-compatibility.md)
 - [Benchmark evidence](docs/benchmark.md)
 - [Benchmark matrix runner](docs/benchmark-matrix.md)
 - [Persistent result cache](docs/result-cache.md)
@@ -540,7 +555,7 @@ See [docs/benchmark.md](docs/benchmark.md) for exact commands, commit hashes, ex
 
 ## Status
 
-[`v0.1.0`](https://github.com/Ay-obami/soro-mutants/releases/tag/v0.1.0) is the first public pre-release. The core hypothesis has been validated against controlled fixtures and multiple public Soroban codebases; the current focus is keeping the five initial semantic operators narrow, reproducible, and low-noise before expanding the operator set.
+[`v0.1.0`](https://github.com/Ay-obami/soro-mutants/releases/tag/v0.1.0) is the first public pre-release. The core hypothesis has been validated against controlled fixtures and multiple public Soroban codebases; the current focus is keeping the shipped operators narrow, reproducible, and low-noise.
 
 ## v1.0 release readiness
 
