@@ -48,9 +48,17 @@ Used to verify multi-package discovery and workspace scoping.
 - Format: `fixtures/workspace-{variant}`
   - Example: `fixtures/workspace-multi-package`
 
+### 5. Independently Labeled Discovery Corpus
+
+`fixtures/discovery-quality` is a named exception for the source-pattern
+benchmark. It contains `corpus.json` and `README.md`, not an SDK
+contract project or a weak/strong pair. Source snippets and reference labels
+live in JSON and are exercised through temporary dependency-free discovery
+projects. See [discovery-quality measurements](semantic-discovery-quality.md#independently-labeled-discovery-corpus).
+
 ## Fixture Project Structure
 
-Each fixture directory should contain:
+Each contract fixture directory should contain:
 
 ```
 fixtures/weak-auth-example/
@@ -73,6 +81,8 @@ fixtures/weak-auth-example/
 ## Auditing and CI Verification
 
 Automated checks in `tests/fixture_conventions.rs` enforce:
-- Naming conformity against regex `^(weak|strong|equivalence|compile-only|workspace)-.*`.
+- Existing weak/strong, equivalence, compile-only, and workspace name prefixes,
+  plus the explicitly named `discovery-quality` corpus.
 - Existence of valid `src/lib.rs` and `Cargo.toml` in contract fixtures.
 - Symmetrical pairing of weak and strong fixtures.
+- Presence of `corpus.json` and `README.md` in the discovery-quality corpus.
