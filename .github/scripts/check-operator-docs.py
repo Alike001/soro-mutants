@@ -18,7 +18,7 @@ if "(../README.md#current-operators)" not in roadmap:
     raise SystemExit("Roadmap must link to the current operator matrix")
 
 canonical = {"docs/json-output.md", "docs/performance-tuning.md"}
-deprecated = {"jsonout.md", "perf.md"}
+deprecated = {"jsonout.md", "perf.md", "json-output.md jsonout.md", "performance-tuning.md perf.md"}
 links = [Path(uri.split("#", 1)[0]).name for file in [Path("README.md"), *Path("docs").rglob("*.md")]
          for uri in re.findall(r"\]\(([^)]+)\)", file.read_text())]
 if deprecated.intersection(links):
