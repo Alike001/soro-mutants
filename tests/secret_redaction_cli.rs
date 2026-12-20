@@ -128,3 +128,43 @@ fn baseline_stderr_and_text_report_never_echo_environment_secret() {
     );
     assert!(!project.path().join(".soro-mutants-worktree").exists());
 }
+
+#[test]
+fn diagnostics_hide_raw_encoded_and_split_credentials() {
+    let project = TemporaryProject::new();
+    let secret = "sample@key +é\r\nsecond:line";
+    for value in [
+        secret,
+        "sample%40key%20%2B%C3%A9%0D%0Asecond%3Aline",
+        "sample%40key+%2b%c3%a9%0d%0asecond%3aline",
+        "sample@key +é",
+        "second%3Aline",
+    ] {
+        let output = Command::new(env!("CARGO_BIN_EXE_cargo-soro-mutants"))
+            .arg("list")
+            .arg(project.path())
+            .arg("--output")
+            .arg(
+                project
+                    .path()
+                    .join(format!("public-{value}-suffix"))
+                    .join("report.json"),
+            )
+            .env(ENV_NAME, secret)
+            .output()
+            .unwrap();
+        assert!(!output.status.success());
+        let diagnostics = String::from_utf8_lossy(&output.stderr);
+        assert!(
+            diagnostics.contains("public-[REDACTED]") && diagnostics.contains("[REDACTED]-suffix"),
+            "{diagnostics}"
+        );
+        for channel in [&output.stderr, &output.stdout] {
+            let text = String::from_utf8_lossy(channel);
+            assert!(
+                !text.contains("sample") && !text.contains("second"),
+                "{text}"
+            );
+        }
+    }
+}

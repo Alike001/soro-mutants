@@ -16,7 +16,7 @@ fn run_fixture(path: &str, operator: &str, function: Option<&str>) -> serde_json
         .arg(&target)
         .args([
             "--test-command",
-            "cargo +1.91.0 test -q",
+            "cargo +1.91.0 test -q --locked",
             "--compile-timeout",
             "300",
             "--test-timeout",
@@ -41,13 +41,13 @@ fn assert_fixture_reaches_compile_gate(path: &str, operator: &str, function: Opt
         "expected {operator} mutants for {path}"
     );
 
-    let unviable: Vec<_> = results
+    let incomplete: Vec<_> = results
         .iter()
-        .filter(|result| result["outcome"] == "UNVIABLE")
+        .filter(|result| result["outcome"] == "UNVIABLE" || result["outcome"] == "TIMEOUT")
         .collect();
     assert!(
-        unviable.is_empty(),
-        "{path} emitted {operator} mutants that failed the compile viability gate: {unviable:#?}"
+        incomplete.is_empty(),
+        "{path} emitted {operator} mutants that failed or timed out before test completion: {incomplete:#?}"
     );
 }
 

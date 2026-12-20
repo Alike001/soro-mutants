@@ -49,13 +49,7 @@ fn validate_stable_job(workflow: &str) -> Vec<&'static str> {
 /// lets the regression seeds mutate one property at a time.
 fn validate_job_body(job: &str, workflow: &str) -> Vec<&'static str> {
     let mut problems = Vec::new();
-    if !job.contains("dtolnay/rust-toolchain@stable") {
-        problems.push("stable job must use dtolnay/rust-toolchain@stable");
-    }
-    if job
-        .lines()
-        .any(|line| line.trim_start().starts_with("toolchain:"))
-    {
+    if !job.lines().any(|line| line.trim() == "toolchain: stable") {
         problems.push("stable job must not pin a toolchain version");
     }
     let bounded = job.lines().find_map(|line| {
@@ -118,10 +112,7 @@ fn regression_seed_pinned_and_unbounded_stable_jobs_are_rejected() {
     let job = stable_job(&workflow).expect("stable job");
 
     // Failure class 1: the stable check silently becomes another MSRV check.
-    let pinned = job.replace(
-        "- uses: dtolnay/rust-toolchain@stable",
-        "- uses: dtolnay/rust-toolchain@master\n        with:\n          toolchain: \"1.85.0\"",
-    );
+    let pinned = job.replace("toolchain: stable", "toolchain: 1.85.0");
     let problems = validate_job_body(&pinned, &workflow);
     assert!(
         problems.iter().any(|p| p.contains("must not pin")),

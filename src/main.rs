@@ -2,10 +2,10 @@ mod command;
 mod diagnostics;
 mod pathguard;
 mod redaction;
-use cargo_soro_mutants::report;
 mod sdk_reexports;
 
 use anyhow::{bail, Context, Result};
+use cargo_soro_mutants::report;
 use clap::{ColorChoice, CommandFactory, FromArgMatches, Parser, Subcommand, ValueEnum};
 use clap_complete::{generate, Shell};
 use globset::{GlobSet, GlobSetBuilder};
@@ -5023,7 +5023,7 @@ fn report_writer(output: Option<&Path>) -> Result<Box<dyn Write>> {
                     path.display()
                 );
             }
-            let file = fs::File::create(path)
+            let file = pathguard::create_report(path)
                 .with_context(|| format!("cannot create report at {}", path.display()))?;
             Ok(Box::new(file))
         }

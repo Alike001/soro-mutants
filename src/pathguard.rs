@@ -174,6 +174,52 @@ pub fn require_owned_scratch_path(
     require_owned_scratch_path_under(path, &project_root.join(SCRATCH_NAME))
 }
 
+#[cfg(not(unix))]
+pub fn create_report(path: &Path) -> std::io::Result<fs::File> {
+    fs::File::create(path)
+}
+
+#[cfg(unix)]
+pub fn create_report(path: &Path) -> std::io::Result<fs::File> {
+    create_report_after_validation(path, || {})
+}
+
+// Resolve each component relative to the previous directory handle. Once
+// pinned, even renaming a parent cannot redirect the final open.
+#[cfg(unix)]
+fn create_report_after_validation(
+    path: &Path,
+    before_open: impl FnOnce(),
+) -> std::io::Result<fs::File> {
+    use rustix::fs::{open, openat, Mode, OFlags};
+    use std::os::unix::ffi::OsStrExt;
+
+    let invalid = || std::io::Error::from(std::io::ErrorKind::InvalidInput);
+    let name = path.file_name().ok_or_else(invalid)?;
+    if !path.as_os_str().as_bytes().ends_with(name.as_bytes()) {
+        return Err(invalid());
+    }
+    let parent = path.parent().ok_or_else(invalid)?;
+    // Darwin exposes its system temporary directories via root aliases.
+    #[cfg(target_os = "macos")]
+    let parent = if parent.starts_with("/var") || parent.starts_with("/tmp") {
+        Path::new("/private").join(parent.strip_prefix("/").unwrap())
+    } else {
+        parent.to_owned()
+    };
+    let flags = OFlags::DIRECTORY | OFlags::NOFOLLOW | OFlags::CLOEXEC;
+    #[cfg(target_os = "linux")]
+    let flags = flags | OFlags::PATH;
+    let mut dir = open(".", flags, Mode::empty())?;
+    for component in parent.components() {
+        dir = openat(&dir, component.as_os_str(), flags, Mode::empty())?;
+    }
+    before_open();
+    let flags =
+        OFlags::WRONLY | OFlags::CREATE | OFlags::TRUNC | OFlags::NOFOLLOW | OFlags::CLOEXEC;
+    Ok(openat(&dir, name, flags, Mode::from_raw_mode(0o666))?.into())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -195,6 +241,34 @@ mod tests {
         ));
         fs::create_dir_all(&path).expect("temp dir");
         path
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn report_parent_swap_cannot_redirect_creation() {
+        use std::io::Write;
+        use std::os::unix::fs::symlink;
+        let root = temp_dir("swap").canonicalize().unwrap();
+        let parent = root.join("reports");
+        let moved = root.join("moved");
+        let outside = root.join("outside");
+        fs::create_dir(&parent).unwrap();
+        fs::create_dir(&outside).unwrap();
+        let victim = outside.join("report");
+        fs::write(&victim, "original").unwrap();
+        let path = parent.join("report");
+        let mut file = create_report_after_validation(&path, || {
+            fs::rename(&parent, &moved).unwrap();
+            symlink(&outside, &parent).unwrap();
+        })
+        .unwrap();
+        file.write_all(b"result").unwrap();
+        assert_eq!(fs::read(moved.join("report")).unwrap(), b"result");
+        assert!(create_report(&path).is_err());
+        symlink(&victim, moved.join("link")).unwrap();
+        assert!(create_report(&moved.join("link")).is_err());
+        assert_eq!(fs::read(victim).unwrap(), b"original");
+        fs::remove_dir_all(root).unwrap();
     }
 
     #[test]

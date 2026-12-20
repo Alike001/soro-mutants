@@ -26,7 +26,7 @@ reported as structured data, not panics.
 - **MSRV:** Rust `1.85.0` (`rust-version = "1.85"` in `Cargo.toml`).
 - **Supported Rust:** any stable Rust `>= 1.85.0`. The dedicated `.github/workflows/msrv.yml` workflow has two
   independent jobs: `msrv` verifies the pinned `1.85.0` baseline, while `stable` is the **latest stable Rust gate**
-  and deliberately uses the unpinned `dtolnay/rust-toolchain@stable` action. Both run on every pull request and
+  and requests the latest stable channel from the SHA-pinned toolchain action. Both run on every pull request and
   main push. The semantic fixture matrix separately pins `1.91.0`; that pin is *not* the latest-stable check.
 - **Cargo:** Cargo `>= 1.85.0`, installed from the same toolchain as `rustc`.
   Cargo lockfile version 4 and `--locked` builds are assumed.
