@@ -136,7 +136,7 @@ cargo test --test runtime_budget_cli
 ## Latest stable Rust check
 
 The `stable` job in `.github/workflows/msrv.yml` is the latest-stable gate. It is intentionally independent of the
-pinned `1.85.0` MSRV job: it uses `dtolnay/rust-toolchain@stable` with no `toolchain:` pin, keeps a 15-minute job
+pinned `1.85.0` MSRV job: it passes `toolchain: stable` to the SHA-pinned installer, keeps a 15-minute job
 bound, writes the detected toolchain versions to `$GITHUB_STEP_SUMMARY`, and runs the `latest_stable_ci` contract
 test with a 30-second runtime budget. The regression seed in that test rejects a stable job that has been pinned,
 unbounded, or stripped of its verification steps.
@@ -152,3 +152,20 @@ cargo +stable run --locked -- check-platform --json
 ```
 
 See [supported platforms](supported-platforms.md#latest-stable-gate) for the full toolchain policy.
+
+### Updating workflow actions
+
+Workflows start with no token permissions. Each job needs only
+`contents: read` to check out the tree, and checkout does not retain credentials.
+The installer revision and the requested Rust version are independent.
+
+1. Review release notes and the upstream diff for each proposed update.
+   Resolve the reviewed ref with `git ls-remote https://github.com/OWNER/REPO refs/tags/TAG 'refs/tags/TAG^{}'`.
+   Use the peeled commit for annotated tags. For dtolnay/rust-toolchain review
+   `refs/heads/master`. For taiki-e/install-action review the `cargo-audit` tag
+   and confirm the action still defaults to installing cargo-audit.
+2. Update every use of the action to the same full commit SHA, refresh tag
+   comments, and keep the explicit Rust channel or version inputs.
+3. Run `actionlint .github/workflows/*.yml` and
+   `cargo test --locked --test latest_stable_ci`. Expect no lint findings and
+   all tests to pass. Review job permissions again when adding a step.

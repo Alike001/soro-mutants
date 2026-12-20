@@ -41,3 +41,6 @@ walkdir = "2"
 wait-timeout = "0.2"
 # Keep compatibility with the Rust 1.85 MSRV (newer globset releases require 1.88).
 globset = "=0.4.18"
+
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1", features = ["fs"] }
