@@ -10,16 +10,19 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
   check:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v5
-      - uses: dtolnay/rust-toolchain@master
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31
         with:
           toolchain: "1.85.0"
           components: rustfmt, clippy
@@ -39,6 +42,8 @@ jobs:
   semantic-fixtures:
     name: semantic-fixtures (${{ matrix.name }})
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     timeout-minutes: 12
     strategy:
       fail-fast: false
@@ -121,8 +126,10 @@ jobs:
             expected: STORAGE-001
             function: write
     steps:
-      - uses: actions/checkout@v5
-      - uses: dtolnay/rust-toolchain@master
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31
         with:
           toolchain: "1.91.0"
       - name: Build CLI
@@ -139,10 +146,14 @@ jobs:
   compile-viability:
     name: compile-only mutation fixtures
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v5
-      - uses: dtolnay/rust-toolchain@master
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31
         with:
           toolchain: "1.91.0"
       - name: Build CLI and compile-only test target
@@ -153,20 +164,28 @@ jobs:
   dependency-audit:
     name: RustSec dependency audit
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
       - name: Install cargo-audit
-        uses: taiki-e/install-action@cargo-audit
+        uses: taiki-e/install-action@50d3d29c8b374d5d180bd644101150fe238f168a # cargo-audit
       - name: Check locked dependencies for known advisories
         run: cargo audit --file Cargo.lock
 
   dependency-hygiene:
     name: Dependency graph hygiene
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
       - name: Verify dependency-graph guard
         run: .github/scripts/check-dependency-graph.sh --self-test
       - name: Audit duplicate and unnecessary crates

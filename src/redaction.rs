@@ -19,6 +19,35 @@ fn is_sensitive_name(name: &str) -> bool {
         || key.contains("AUTHORIZATION")
 }
 
+fn credential_forms(value: String) -> Vec<String> {
+    use std::fmt::Write;
+    let mut forms = Vec::new();
+    // A diagnostic can split a multiline value before reaching this boundary.
+    for part in std::iter::once(value.as_str()).chain(value.split(['\r', '\n'])) {
+        if part.is_empty() || forms.iter().any(|item| item == part) {
+            continue;
+        }
+        forms.push(part.to_owned());
+        for lowercase in [false, true] {
+            let mut encoded = String::new();
+            for byte in part.bytes() {
+                if byte.is_ascii_alphanumeric() || b"-._~".contains(&byte) {
+                    encoded.push(char::from(byte));
+                } else if lowercase {
+                    write!(encoded, "%{byte:02x}").unwrap();
+                } else {
+                    write!(encoded, "%{byte:02X}").unwrap();
+                }
+            }
+            if encoded.contains("%20") {
+                forms.push(encoded.replace("%20", "+"));
+            }
+            forms.push(encoded);
+        }
+    }
+    forms
+}
+
 /// Replace non-empty values of credential-shaped environment variables,
 /// longest first. Even short credential values are redacted: diagnostics may
 /// become less readable in that unusual case, but the security invariant is
@@ -30,6 +59,7 @@ pub(crate) fn redact_environment_secrets(message: &str) -> String {
             let value = value.into_string().ok()?;
             (is_sensitive_name(&name) && !value.is_empty()).then_some(value)
         })
+        .flat_map(credential_forms)
         .collect();
     secrets.sort_unstable_by(|a, b| b.len().cmp(&a.len()).then_with(|| a.cmp(b)));
     secrets.dedup();

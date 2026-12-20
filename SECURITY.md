@@ -50,3 +50,23 @@ Secret-bearing command lines should not be used: shell history, process listings
 ## Dependency scanning
 
 CI checks the root Rust dependency lockfile against the RustSec advisory database. See [dependency scanning policy](docs/dependency-auditing.md) for investigation, review and time-bounded exceptions.
+
+### Diagnostic credentials and report paths
+
+For UTF-8 values of credential-shaped environment variables, diagnostics and
+command metadata mask the raw value and each nonempty CR/LF-delimited line.
+They also mask a single UTF-8 percent-encoding pass that leaves letters,
+digits and `-._~` unchanged, uses uppercase or lowercase hex throughout, and
+represents spaces as either `%20` or `+`. Mixed encodings, repeated encoding,
+arbitrary fragments and explicit source excerpts are outside this guarantee.
+Run `cargo test --locked --test secret_redaction_cli` to check the marker
+and preservation of surrounding text.
+
+On Unix, report output opens each directory without following symbolic links
+and creates or truncates the leaf relative to the open parent with
+`O_NOFOLLOW`. A renamed parent can still receive the file under its new name.
+Use real directories for output (macOS system aliases /tmp and /var are
+mapped to /private). This does not protect against hard links. On non-Unix
+hosts the final symlink check is best effort. Use a trusted directory.
+Run `cargo test --locked report_parent_swap_cannot_redirect_creation` on Unix.
+The replacement directory's sentinel must remain unchanged.
