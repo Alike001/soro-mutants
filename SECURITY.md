@@ -51,7 +51,7 @@ Secret-bearing command lines should not be used: shell history, process listings
 
 CI checks the root Rust dependency lockfile against the RustSec advisory database. See [dependency scanning policy](docs/dependency-auditing.md) for investigation, review and time-bounded exceptions.
 
-### Diagnostic credentials and report paths
+## Diagnostic credentials and report paths
 
 For UTF-8 values of credential-shaped environment variables, diagnostics and
 command metadata mask the raw value and each nonempty CR/LF-delimited line.
@@ -70,3 +70,20 @@ mapped to /private). This does not protect against hard links. On non-Unix
 hosts the final symlink check is best effort. Use a trusted directory.
 Run `cargo test --locked report_parent_swap_cannot_redirect_creation` on Unix.
 The replacement directory's sentinel must remain unchanged.
+
+## Threat model: untrusted repositories
+
+The scratch copy is a mutation-worktree isolation mechanism, **not a security sandbox**.
+The baseline runs in the original project; build scripts, proc macros, dependency
+installation, configured test commands and tests can execute arbitrary code with
+the invoking user's privileges. They may read or write other host files, access
+environment credentials, reach the network, or create subprocesses beyond the
+runner's cleanup boundary. No network, filesystem, process or credential isolation
+is implied by the scratch copy or a separate Cargo target directory.
+
+Only run trusted projects on a workstation. For an untrusted contract use a
+disposable virtual machine or container with no host credentials, restricted
+mounts and network access, a non-privileged user, and externally enforced resource
+limits. Populate dependencies before disabling network access; destroy the
+environment afterward. Review dependency/build scripts and test commands before
+execution. Do not treat Cargo offline mode as a network sandbox.
