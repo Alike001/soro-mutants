@@ -5,6 +5,8 @@ Use this guide for **built-in Soroban semantic operators**. The
 register operators in the CLI. Read [the operator catalog](operators.md) and
 [maintainer architecture](v1-maintainer-architecture.md) first.
 
+For a complete weak-to-strong example, see [Interpreting surviving mutants](surviving-mutants.md).
+
 ## 1. Define a specific semantic mistake
 
 Choose a stable ID in an existing family (`AUTH`, `CALL`, `EVENT`,

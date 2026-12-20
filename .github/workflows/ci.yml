@@ -33,6 +33,8 @@ jobs:
         run: .github/scripts/check-runtime-budget.sh 30 cargo test --bin cargo-soro-mutants property_source_replacements_preserve_bytes_outside_selected_range
       - name: Clippy
         run: cargo clippy --all-targets --all-features -- -D warnings
+      - name: Verify operator matrix and canonical documentation
+        run: python3 .github/scripts/check-operator-docs.py
       - name: Package
         run: cargo package --locked
 
@@ -137,14 +139,20 @@ jobs:
             "${{ matrix.function }}"
 
   compile-viability:
-    name: compile-only mutation fixtures
+    name: compile-only mutation fixtures (SDK ${{ matrix.sdk }})
     runs-on: ubuntu-latest
     timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        sdk: ['25.2.0', '25.3.0']
     steps:
       - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: "1.91.0"
+      - name: Select the pinned fixture SDK
+        run: bash .github/scripts/select-compile-fixture-sdk.sh "${{ matrix.sdk }}"
       - name: Build CLI and compile-only test target
         run: cargo test --locked --no-run --test compile_viability_fixtures
       - name: Verify representative mutants reach the compile gate
