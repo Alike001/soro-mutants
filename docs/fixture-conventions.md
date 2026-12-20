@@ -86,3 +86,6 @@ Automated checks in `tests/fixture_conventions.rs` enforce:
 - Existence of valid `src/lib.rs` and `Cargo.toml` in contract fixtures.
 - Symmetrical pairing of weak and strong fixtures.
 - Presence of `corpus.json` and `README.md` in the discovery-quality corpus.
+
+## Offline verification
+CI fetches the locked root and initial-authorization fixture dependencies, enables CARGO_NET_OFFLINE=true, builds offline, and verifies the weak/strong fixture pair. Missing dependencies fail rather than downloading. Cargo offline mode is not an operating-system network sandbox for test code.
