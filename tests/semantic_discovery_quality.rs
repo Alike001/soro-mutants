@@ -62,11 +62,17 @@ impl Counts {
     }
 
     fn precision(&self) -> Option<f64> {
-        ratio(self.true_positives, self.true_positives + self.false_positives)
+        ratio(
+            self.true_positives,
+            self.true_positives + self.false_positives,
+        )
     }
 
     fn recall(&self) -> Option<f64> {
-        ratio(self.true_positives, self.true_positives + self.false_negatives)
+        ratio(
+            self.true_positives,
+            self.true_positives + self.false_negatives,
+        )
     }
 }
 
@@ -95,13 +101,20 @@ fn independently_labeled_patterns_report_per_family_precision_and_recall() {
     assert_eq!(scopes.len(), corpus.scope.len(), "duplicate family");
     let mut counts: BTreeMap<&str, Counts> = BTreeMap::new();
     for scope in &corpus.scope {
-        assert!(!scope.unsupported.is_empty(), "scope limits must be documented");
+        assert!(
+            !scope.unsupported.is_empty(),
+            "scope limits must be documented"
+        );
         counts.insert(scope.family.as_str(), Counts::default());
     }
     let mut ids = BTreeSet::new();
     for case in &corpus.cases {
         assert!(ids.insert(&case.id), "duplicate case ID: {}", case.id);
-        assert!(!case.rationale.is_empty(), "{} has no label rationale", case.id);
+        assert!(
+            !case.rationale.is_empty(),
+            "{} has no label rationale",
+            case.id
+        );
         assert!(!case.pattern.is_empty(), "{} has an empty pattern", case.id);
         let positions: Vec<_> = case.source.match_indices(case.pattern.as_str()).collect();
         assert_eq!(positions.len(), 1, "{} must label one unique span", case.id);
@@ -113,10 +126,11 @@ fn independently_labeled_patterns_report_per_family_precision_and_recall() {
             .iter()
             .map(|mutant| discovery::byte_range(&case.source, mutant))
             .collect();
-        counts
-            .get_mut(case.family.as_str())
-            .unwrap()
-            .observe(case.positive, expected_span, &predictions);
+        counts.get_mut(case.family.as_str()).unwrap().observe(
+            case.positive,
+            expected_span,
+            &predictions,
+        );
     }
 
     println!("family | operator | TP | FP | FN | TN | precision | recall");
@@ -171,7 +185,10 @@ fn empty_denominators_are_undefined_instead_of_perfect_scores() {
     let counts = Counts::default();
     assert_eq!(counts.precision(), None);
     assert_eq!(counts.recall(), None);
-    assert_eq!(serde_json::to_value(counts.precision()).unwrap(), json!(null));
+    assert_eq!(
+        serde_json::to_value(counts.precision()).unwrap(),
+        json!(null)
+    );
 }
 
 #[test]
