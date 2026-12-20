@@ -14,7 +14,7 @@ include = [
     "examples/**",
     "Cargo.toml",
     "Cargo.lock",
-    "README.md",
+    "/README.md",
     "LICENSE",
     "CONTRIBUTING.md",
     "SECURITY.md",
